@@ -414,6 +414,11 @@
 
         html {
             scroll-behavior: smooth;
+            scroll-padding-top: 160px;
+        }
+
+        #calendar {
+            scroll-margin-top: 160px;
         }
 
         body {
@@ -1582,6 +1587,14 @@
                 height: 40px;
             }
 
+            html {
+                scroll-padding-top: 80px;
+            }
+
+            #calendar {
+                scroll-margin-top: 80px;
+            }
+
             section {
                 padding: 2rem 1rem;
             }
@@ -2370,17 +2383,38 @@
         const navbar = document.getElementById('navbar');
         const stickyBtn = document.getElementById('stickyBtn');
 
+        const calendarSection = document.getElementById('calendar');
+        let calendarInView = false;
+
+        function updateStickyBtn() {
+            const hero = document.getElementById('hero');
+            const heroHeight = hero ? hero.offsetHeight : 0;
+            const pastHero = window.scrollY > heroHeight * 0.5;
+            if (pastHero && !calendarInView) {
+                stickyBtn.classList.add('show');
+            } else {
+                stickyBtn.classList.remove('show');
+            }
+        }
+
         window.addEventListener('scroll', function() {
             const heroHeight = document.getElementById('hero').offsetHeight;
             const scrollThreshold = heroHeight * 0.5;
             if (window.scrollY > scrollThreshold) {
                 navbar.classList.add('scrolled');
-                stickyBtn.classList.add('show');
             } else {
                 navbar.classList.remove('scrolled');
-                stickyBtn.classList.remove('show');
             }
+            updateStickyBtn();
         });
+
+        if (calendarSection && 'IntersectionObserver' in window) {
+            const calendarObserver = new IntersectionObserver(function(entries) {
+                calendarInView = entries.some(function(entry) { return entry.isIntersecting; });
+                updateStickyBtn();
+            }, { threshold: 0.05 });
+            calendarObserver.observe(calendarSection);
+        }
 
         // Sticky button click handler
         stickyBtn.addEventListener('click', function() {
