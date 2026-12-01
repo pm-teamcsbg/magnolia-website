@@ -414,6 +414,11 @@
 
         html {
             scroll-behavior: smooth;
+            scroll-padding-top: 160px;
+        }
+
+        #calendar {
+            scroll-margin-top: 160px;
         }
 
         body {
@@ -1582,6 +1587,14 @@
                 height: 40px;
             }
 
+            html {
+                scroll-padding-top: 80px;
+            }
+
+            #calendar {
+                scroll-margin-top: 80px;
+            }
+
             section {
                 padding: 2rem 1rem;
             }
@@ -1693,7 +1706,7 @@
         <div class="hero-content">
             <img src="logo-hero.png" alt="Magnolia By The Sea" class="hero-logo" />
             <h1 class="subtitle">Intracoastal Waterfront Vacation Home in Indian Rocks Beach, Florida, Sleeping Up to 10</h1>
-            <button class="btn btn-outline cta-button" onclick="document.getElementById('calendar').scrollIntoView({behavior: 'smooth'})">Check Availability</button>
+            <button class="btn btn-outline cta-button" type="button" id="heroBookBtn">Check Availability</button>
         </div>
         <div class="hero-stats">
             <div class="stat">
@@ -2370,21 +2383,88 @@
         const navbar = document.getElementById('navbar');
         const stickyBtn = document.getElementById('stickyBtn');
 
+        const calendarSection = document.getElementById('calendar');
+        let calendarInView = false;
+
+        function updateStickyBtn() {
+            const hero = document.getElementById('hero');
+            const heroHeight = hero ? hero.offsetHeight : 0;
+            const pastHero = window.scrollY > heroHeight * 0.5;
+            if (pastHero && !calendarInView) {
+                stickyBtn.classList.add('show');
+            } else {
+                stickyBtn.classList.remove('show');
+            }
+        }
+
         window.addEventListener('scroll', function() {
             const heroHeight = document.getElementById('hero').offsetHeight;
             const scrollThreshold = heroHeight * 0.5;
             if (window.scrollY > scrollThreshold) {
                 navbar.classList.add('scrolled');
-                stickyBtn.classList.add('show');
             } else {
                 navbar.classList.remove('scrolled');
-                stickyBtn.classList.remove('show');
             }
+            updateStickyBtn();
         });
 
-        // Sticky button click handler
+        if (calendarSection && 'IntersectionObserver' in window) {
+            const calendarObserver = new IntersectionObserver(function(entries) {
+                calendarInView = entries.some(function(entry) { return entry.isIntersecting; });
+                updateStickyBtn();
+            }, { threshold: 0.05 });
+            calendarObserver.observe(calendarSection);
+        }
+
+        function bookingNavOffset() {
+            const nav = document.getElementById('navbar') || document.querySelector('nav');
+            return (nav ? nav.getBoundingClientRect().height : 0) + 16;
+        }
+
+        function scrollToBooking(smooth) {
+            const cal = document.getElementById('calendar');
+            if (!cal) return;
+            const top = cal.getBoundingClientRect().top + window.pageYOffset - bookingNavOffset();
+            window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+        }
+
+        function scrollToBookingIfNeeded(smooth) {
+            if (location.hash === '#calendar') scrollToBooking(smooth);
+        }
+
+        // Sticky button and hero button
         stickyBtn.addEventListener('click', function() {
-            document.getElementById('calendar').scrollIntoView({behavior: 'smooth'});
+            scrollToBooking(true);
+        });
+        const heroBookBtn = document.getElementById('heroBookBtn');
+        if (heroBookBtn) {
+            heroBookBtn.addEventListener('click', function() {
+                scrollToBooking(true);
+            });
+        }
+
+        // Book Now nav links that stay on this page
+        document.querySelectorAll('a[href="#calendar"]').forEach(function(link) {
+            link.addEventListener('click', function(event) {
+                event.preventDefault();
+                if (history.replaceState) {
+                    history.replaceState(null, '', '#calendar');
+                } else {
+                    location.hash = 'calendar';
+                }
+                scrollToBooking(true);
+            });
+        });
+
+        window.addEventListener('hashchange', function() {
+            scrollToBookingIfNeeded(true);
+        });
+
+        // Hash links can land before the nav logo and booking widget finish layout.
+        scrollToBookingIfNeeded(false);
+        window.addEventListener('load', function() {
+            scrollToBookingIfNeeded(false);
+            setTimeout(function() { scrollToBookingIfNeeded(false); }, 400);
         });
 
         // Intersection Observer for fade-in animations
